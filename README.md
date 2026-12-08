@@ -21,7 +21,7 @@ L15 作 hub：BLE central 控制 52840 RGB LED，并通过 I2C 把链路状态�
 
 | 板 | 目录 | MCU | 框架 | 固件版本 | 板上状态 |
 |---|---|---|---|---|---|
-| **M20B (U1)** | `m20b_power_dut` | XIAO nRF54LM20B | Zephyr + PIO + MCUboot | **0.0.174** | ✅ 已烧录 |
+| **M20B (U1)** | `m20b_power_dut` | XIAO nRF54LM20B | Zephyr + PIO + MCUboot | **0.0.175** | ✅ 已烧录（上电 OK） |
 | **L15 (U3)** | `l15_console_link` | XIAO nRF54L15 | Zephyr + PIO | console_link 纯 hub 版 | ✅ 已烧录 |
 | **52840 (U2)** | `nrf52840_rgb` | XIAO nRF52840 | Zephyr + PIO (UF2) | nrf52840_rgb | ✅ 已烧录 |
 | **S3 (U5)** | `s3_lit` | XIAO ESP32-S3 AMOLED | ESP-IDF v6.0.2 | s3_lit (120s idle + INA226 10Ω µA) | ✅ 已烧录（结果满意） |
@@ -31,15 +31,19 @@ L15 作 hub：BLE central 控制 52840 RGB LED，并通过 I2C 把链路状态�
 ## 各板功能
 
 ### M20B (U1) — power DUT
-按 BTN1(D0=P1.00) 或 BOOT(SW0=P0.09) 在两档间切换：
-- **ST_LOW**：BLE 关、主线程 `k_sem_take(K_FOREVER)`、LED 全灭 → System ON idle，~10–12µA
-- **ST_HIGH**：1s 间隔非连接广播 "M20B_PWR" → ~20–30µA
+按 BTN1(D0=P1.00) 或 BOOT(SW0=P0.09) 在两档间切换（电池供电实测）：
+- **ST_LOW**：BLE 关、主线程 `k_sem_take(K_FOREVER)`、LED 全灭 → System ON idle，**~45µA**
+- **ST_HIGH**：1s 间隔非连接广播 "M20B_PWR" → **~50µA**（LOW + 1Hz 射频平均 ~5µA）
 
 开机 `boot_write_img_confirmed()` 自确认防 MCUboot 回滚。开机绿灯闪一次 = 新固件。
 切换时闪 80ms LED（LOW=红，HIGH=蓝）。
 
-**关键**：`prj.conf` 关闭了 app 的 USB CDC 栈（`CONFIG_SERIAL/CONSOLE/UART_CONSOLE/USB_DEVICE_STACK/USB_DEVICE_STACK_NEXT/XIAO_DFU_RESET = n`），
-消除板级 `BOARD_REQUIRES_SERIAL_BACKEND_CDC_ACM` 强制开启的 ~2mA CDC 持续电流——这是之前 LOW/HIGH 都死在 1.97mA 的根因。
+**关键**：`prj.conf` 保留 USB 设备栈开启（板级 `BOARD_REQUIRES_SERIAL_BACKEND_CDC_ACM`
+默认开 CDC），但设 `CONFIG_UDC_DWC2_USBHS_VBUS_READY_TIMEOUT=500`：nRF54L USBHS 控制器
+在 `udc_enable()` 时若无 VBUS（电池供电/未插 USB）最多阻塞 500ms 即放行，避免上电卡死
+（默认 0=永远等会卡死不启动）。**电池供电无 VBUS 时 USB CDC 不枚举、不耗电**，所以功耗
+仍在 µA 级（45/50µA）；插 USB 时正常枚举可见串口。这是 0.0.175 相对 0.0.174（关 USB CDC）
+的回归：0.0.174 上电会卡死，0.0.175 上电 OK 且 µA 级测量不受影响。
 DFU 不受影响：MCUboot bootloader 是独立 child image，自带 USB CDC。
 
 ### L15 (U3) — console link hub
@@ -66,7 +70,7 @@ ESP32-S3，I2C master：
 ```bash
 cd m20b_power_dut
 # 进 DFU：按住 B0(P0.09) → 按 RST → 松开 B0。之后按一次 RST 启动。
-IMGVER=0.0.174 ./flash.sh        # 自动检测 VID 0x2886 端口
+IMGVER=0.0.175 ./flash.sh        # 自动检测 VID 0x2886 端口
 ```
 > 版本号必须高于 slot0 当前版本。不要用 `nrfutil reset`（软复位杀 USB CDC）。
 
@@ -100,13 +104,17 @@ idf.py -p /dev/cu.usbmodemXXXX flash
 |---|---|---|
 | INA226 分流电阻 | 10Ω (R100 已更换) | `INA_SHUNT_MOHM=10000`，0.25µA/LSB，±8.19mA 满量程 |
 | INA226 地址 | 0x44 | 由 mfg ID 0x5449 发现（0x42 是 L15 TWIS，跳过） |
-| M20B USB CDC | 关闭 | 消除 ~2mA 持续电流，让 INA226 看到 µA 级 |
+| M20B USB | 开启 + VBUS timeout=500 | `CONFIG_UDC_DWC2_USBHS_VBUS_READY_TIMEOUT=500`；电池无 VBUS 时 500ms 超时放行，上电不卡死且 USB CDC 不枚举不耗电 |
 | S3 idle 超时 | 120s | 低功耗页 120s 无操作回待机 |
 | M20B 自确认 | `boot_write_img_confirmed()` | 防电池冷启动 MCUboot revert 回出厂 27mA 固件 |
 
 ## 实测结果
 
-关 USB CDC 后，S3 屏幕显示从 1.97mA 降到 µA 级，LOW/HIGH 两档可见差异（用户确认满意）。
+0.0.175（USB 开 + VBUS 超时）电池供电：上电正常启动，S3 显示 LOW **~45µA** / HIGH **~50µA**，
+两档可见差异。插 USB 时正常枚举串口（功耗升至 mA 级，属正常）。
+
+> 45/50µA 是系统级（MCU System ON idle + nPM1300 PMIC 静态 + LFCLK + 外设），MCU 本体
+> 仅占约 1/4。验证 nRF54 芯片级 System OFF（~2.5µA）见 System OFF 测试档。
 
 ## 目录结构
 ```
