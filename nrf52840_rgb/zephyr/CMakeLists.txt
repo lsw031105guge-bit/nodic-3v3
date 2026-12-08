@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.13.1)
+set(DTC_OVERLAY_FILE "${CMAKE_CURRENT_LIST_DIR}/app.overlay")
+include($ENV{ZEPHYR_BASE}/cmake/app/boilerplate.cmake NO_POLICY_SCOPE)
+project(c52840_rgb)
+FILE(GLOB app_sources ../src/*.c*)
+target_sources(app PRIVATE ${app_sources})
+target_include_directories(app PRIVATE ${CMAKE_CURRENT_LIST_DIR}/../../common)

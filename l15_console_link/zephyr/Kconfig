@@ -1,0 +1,7 @@
+mainmenu "NODIC_3v3 L15 console link"
+
+config APP_CONSOLE_ADDR
+	hex "I2C target address seen by the S3 console"
+	default 0x42
+
+source "Kconfig.zephyr"

@@ -1,0 +1,37 @@
+# XIAO Console AMOLED — 最小点亮 sdkconfig.defaults
+# 板子: ESP32-S3, 16MB Flash, 8MB OPI PSRAM(物理存在但软件不启用)
+# 与参考工程 touch_2.16 一致: # CONFIG_SPIRAM is not set + DIO 80M
+CONFIG_IDF_TARGET="esp32s3"
+
+# CPU
+CONFIG_ESP32S3_DEFAULT_CPU_FREQ_240=y
+
+# Flash: 16MB DIO 80MHz（参考工程用 DIO）
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+
+# PSRAM 完全禁用（关键：避开 OPI PSRAM cache 占用 SRAM 导致的内核数据损坏）
+# CONFIG_SPIRAM is not set
+
+# 自定义分区表
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# Console: USB-Serial/JTAG(GPIO19/20 硬件直连)
+# ROM boot 阶段即可输出，启动日志/panic backtrace 能被 host 抓到；
+# esptool 的 DTR/RTS 硬复位对 USB-Serial/JTAG 生效（USB-OTG CDC 不生效）。
+# GPIO43/44 完全留给 panel QSPI，无需 UART0。
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# FreeRTOS
+CONFIG_FREERTOS_HZ=100
+# 禁用 tickless（避开 waiti 相关路径）
+# CONFIG_FREERTOS_USE_TICKLESS_IDLE is not set
+
+# 看门狗放宽
+CONFIG_ESP_INT_WDT_TIMEOUT_MS=300
+
+# 日志级别
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y

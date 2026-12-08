@@ -1,0 +1,23 @@
+/*
+ * M20B button-sim overlay
+ * - Zephyr sw BLE controller on &radio (802.15.4 disabled, shares the radio)
+ * - 板子 DTS 已自带 button0 (P0.09 = BOOT) 和 red/green/blue_led，无需在此重复定义
+ */
+
+&radio {
+	status = "okay";
+	bt_hci_controller: bt_hci_controller {
+		compatible = "zephyr,bt-hci-ll-sw-split";
+		status = "okay";
+	};
+};
+
+/ {
+	chosen {
+		zephyr,bt-hci = &bt_hci_controller;
+	};
+};
+
+&ieee802154 {
+	status = "disabled";
+};

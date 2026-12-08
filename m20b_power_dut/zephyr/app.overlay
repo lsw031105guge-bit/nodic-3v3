@@ -1,0 +1,32 @@
+/*
+ * U1 XIAO nRF54LM20B power DUT.
+ * - Zephyr sw BLE controller on &radio (802.15.4 disabled, shares the radio).
+ * - LDO1 (IMU + PDM mic rail) not boot-on, so it stays off in every state.
+ * - PCB BTN1 = XIAO D0 = P1.00, to GND when pressed (internal pull-up).
+ */
+
+&radio {
+	status = "okay";
+	bt_hci_controller: bt_hci_controller {
+		compatible = "zephyr,bt-hci-ll-sw-split";
+		status = "okay";
+	};
+};
+
+/ {
+	chosen {
+		zephyr,bt-hci = &bt_hci_controller;
+	};
+
+	zephyr,user {
+		btn1-gpios = <&gpio1 0 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+	};
+};
+
+&ieee802154 {
+	status = "disabled";
+};
+
+&imu_vdd {
+	/delete-property/ regulator-boot-on;
+};

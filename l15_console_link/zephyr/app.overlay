@@ -1,0 +1,49 @@
+/*
+ * U3 XIAO nRF54L15 console link.
+ * - Zephyr sw BLE controller.
+ * - &i2c22 (D4 = P1.10 SDA, D5 = P1.11 SCL) switched from TWIM to TWIS:
+ *   this board is an I2C TARGET (address CONFIG_APP_CONSOLE_ADDR). The
+ *   XIAO ESP32-S3 on the console is the only master on this bus and reads
+ *   the INA226 itself. Pull-ups are the 4.7k on the console (R44/R45).
+ * - PCB BTN2 = XIAO D0 = P1.04, to GND when pressed.
+ * - USR LED = led0 (P2.00, single colour, active-low).
+ */
+
+&pinctrl {
+	i2c22_twis_default: i2c22_twis_default {
+		group1 {
+			psels = <NRF_PSEL(TWIS_SDA, 1, 10)>,
+				<NRF_PSEL(TWIS_SCL, 1, 11)>;
+		};
+	};
+
+	i2c22_twis_sleep: i2c22_twis_sleep {
+		group1 {
+			psels = <NRF_PSEL(TWIS_SDA, 1, 10)>,
+				<NRF_PSEL(TWIS_SCL, 1, 11)>;
+			low-power-enable;
+		};
+	};
+};
+
+&i2c22 {
+	compatible = "nordic,nrf-twis";
+	pinctrl-0 = <&i2c22_twis_default>;
+	pinctrl-1 = <&i2c22_twis_sleep>;
+	pinctrl-names = "default", "sleep";
+	status = "okay";
+};
+
+&bt_hci_controller {
+	status = "okay";
+};
+
+/ {
+	chosen {
+		zephyr,bt-hci = &bt_hci_controller;
+	};
+
+	zephyr,user {
+		btn2-gpios = <&gpio1 4 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;
+	};
+};

@@ -1,0 +1,22 @@
+{
+  "build": {
+    "cpu": "cortex-m4",
+    "f_cpu": "64000000L",
+    "mcu": "nrf52840",
+    "zephyr": {
+      "variant": "xiao_ble",
+      "package": "framework-zephyr-nrf54l15"
+    }
+  },
+  "connectivity": ["bluetooth"],
+  "frameworks": ["zephyr"],
+  "name": "Seeed Studio XIAO nRF52840 (Zephyr xiao_ble, UF2)",
+  "upload": {
+    "maximum_ram_size": 262144,
+    "maximum_size": 811008,
+    "protocol": "custom",
+    "protocols": ["custom"]
+  },
+  "url": "https://docs.zephyrproject.org/latest/boards/seeed/xiao_ble/doc/index.html",
+  "vendor": "Seeed Studio"
+}

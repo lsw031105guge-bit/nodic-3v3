@@ -1,0 +1,15 @@
+# PlatformIO 构建缓存（含编译产物、依赖缓存，体积大且可重建）
+.pio/
+
+# 编辑器/系统杂物
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*~
+
+# 临时串口输出
+/tmp/*.json
+
+# 不要提交签名密钥（本仓库不包含；key 在 PlatformIO 包内）
+*.pem

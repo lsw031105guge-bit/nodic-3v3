@@ -1,0 +1,3 @@
+/* XIAO nRF52840 (xiao_ble): onboard RGB = led0 R P0.26, led1 G P0.30, led2 B P0.06 (active-low).
+ * Console = USB CDC ACM (from the board definition).
+ */

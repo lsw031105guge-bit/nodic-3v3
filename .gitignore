@@ -1,0 +1,25 @@
+# ---- Zephyr / PlatformIO build artifacts ----
+.pio/
+**/.pio/
+
+# ---- ESP-IDF build artifacts ----
+build/
+**/build/
+**/managed_components/
+**/sdkconfig.old
+**/sdkconfig.defaults.old
+
+# ---- Backups ----
+*.bak
+*.bak-*
+s3_lit.bak-*/
+
+# ---- archives / local git backups ----
+.git.archived*
+
+# ---- macOS ----
+.DS_Store
+
+# ---- editor ----
+.vscode/
+.idea/
